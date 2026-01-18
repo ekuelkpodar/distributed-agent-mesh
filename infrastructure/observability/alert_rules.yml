@@ -1,0 +1,151 @@
+# Prometheus Alert Rules for Agent Mesh
+# ======================================
+
+groups:
+  - name: agent_mesh_alerts
+    interval: 30s
+    rules:
+      # Agent Health Alerts
+      - alert: AgentDown
+        expr: up{job="agents"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Agent {{ $labels.agent_id }} is down"
+          description: "Agent {{ $labels.agent_id }} has been unreachable for more than 1 minute."
+
+      - alert: AgentHeartbeatMissing
+        expr: time() - agent_last_heartbeat_timestamp_seconds > 60
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Agent {{ $labels.agent_id }} heartbeat missing"
+          description: "Agent {{ $labels.agent_id }} has not sent a heartbeat in over 60 seconds."
+
+      # Coordination Alerts
+      - alert: HighCoordinationLatency
+        expr: histogram_quantile(0.99, rate(coordination_request_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High coordination latency detected"
+          description: "99th percentile coordination latency is {{ $value }}s, exceeding 2s threshold."
+
+      - alert: ConsensusFailure
+        expr: increase(pbft_consensus_failures_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PBFT consensus failures detected"
+          description: "{{ $value }} consensus failures in the last 5 minutes."
+
+      - alert: ViewChangeTriggered
+        expr: increase(pbft_view_change_total[10m]) > 2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Multiple PBFT view changes detected"
+          description: "{{ $value }} view changes in the last 10 minutes, indicating primary instability."
+
+      # State Synchronization Alerts
+      - alert: ReplicationLag
+        expr: couchdb_replication_lag_seconds > 30
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CouchDB replication lag detected"
+          description: "Replication lag is {{ $value }}s on {{ $labels.instance }}."
+
+      - alert: ConflictRateHigh
+        expr: rate(state_conflicts_total[5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High state conflict rate"
+          description: "{{ $value }} conflicts per second detected."
+
+      # Message Queue Alerts
+      - alert: NATSConsumerLag
+        expr: nats_consumer_num_pending > 10000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "NATS consumer falling behind"
+          description: "Consumer {{ $labels.consumer }} has {{ $value }} pending messages."
+
+      - alert: NATSClusterUnhealthy
+        expr: nats_cluster_size < 3
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "NATS cluster size reduced"
+          description: "NATS cluster has only {{ $value }} nodes, expected 3."
+
+      # Emergent Behavior Alerts
+      - alert: AnomalousAgentBehavior
+        expr: agent_anomaly_score > 0.8
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Anomalous agent behavior detected"
+          description: "Agent {{ $labels.agent_id }} has anomaly score {{ $value }}."
+
+      - alert: EmergentPatternDetected
+        expr: emergent_pattern_confidence > 0.9
+        for: 5m
+        labels:
+          severity: info
+        annotations:
+          summary: "Emergent pattern detected in agent mesh"
+          description: "Pattern '{{ $labels.pattern_type }}' detected with confidence {{ $value }}."
+
+  - name: infrastructure_alerts
+    interval: 30s
+    rules:
+      # CouchDB Alerts
+      - alert: CouchDBDown
+        expr: up{job="couchdb"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "CouchDB node {{ $labels.instance }} is down"
+          description: "CouchDB node has been unreachable for more than 1 minute."
+
+      - alert: CouchDBHighDiskUsage
+        expr: couchdb_disk_size_bytes / couchdb_disk_size_limit_bytes > 0.85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CouchDB disk usage high"
+          description: "CouchDB node {{ $labels.instance }} disk usage is {{ $value | humanizePercentage }}."
+
+      # NATS Alerts
+      - alert: NATSHighMemory
+        expr: nats_varz_mem > 1073741824
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "NATS high memory usage"
+          description: "NATS node {{ $labels.instance }} memory usage is {{ $value | humanize1024 }}."
+
+      - alert: NATSSlowConsumer
+        expr: increase(nats_slow_consumers_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "NATS slow consumer detected"
+          description: "{{ $value }} slow consumer events on {{ $labels.instance }}."

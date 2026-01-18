@@ -1,0 +1,40 @@
+# Distributed Agent Mesh - Dependencies
+# =====================================
+
+# CouchDB async client
+aiocouch>=3.0.0
+aiohttp>=3.9.0
+
+# NATS JetStream
+nats-py>=2.7.0
+
+# Observability - OpenTelemetry
+opentelemetry-api>=1.21.0
+opentelemetry-sdk>=1.21.0
+opentelemetry-exporter-jaeger>=1.21.0
+opentelemetry-instrumentation-aiohttp>=0.42b0
+
+# Metrics
+prometheus-client>=0.19.0
+
+# Data validation
+pydantic>=2.5.0
+
+# Configuration
+python-dotenv>=1.0.0
+
+# Structured logging
+structlog>=24.1.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.23.0
+pytest-timeout>=2.2.0
+pytest-cov>=4.1.0
+
+# Type checking
+mypy>=1.8.0
+
+# Development
+black>=24.1.0
+isort>=5.13.0

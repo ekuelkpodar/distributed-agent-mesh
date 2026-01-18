@@ -1,0 +1,207 @@
+version: '3.8'
+
+# Full Stack Docker Compose for Distributed Agent Mesh
+# =====================================================
+# Brings up all infrastructure components together
+
+services:
+  # =====================================================
+  # CouchDB Cluster (3 nodes)
+  # =====================================================
+  couchdb-alpha:
+    image: couchdb:3.3
+    container_name: couchdb-alpha
+    hostname: couchdb-alpha
+    environment:
+      COUCHDB_USER: admin
+      COUCHDB_PASSWORD: password
+      COUCHDB_SECRET: agent-mesh-secret
+    volumes:
+      - couchdb-alpha-data:/opt/couchdb/data
+      - ./infrastructure/couchdb/config/local.ini:/opt/couchdb/etc/local.d/local.ini:ro
+    ports:
+      - "5984:5984"
+    networks:
+      - agent-mesh
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5984/_up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  couchdb-beta:
+    image: couchdb:3.3
+    container_name: couchdb-beta
+    hostname: couchdb-beta
+    environment:
+      COUCHDB_USER: admin
+      COUCHDB_PASSWORD: password
+      COUCHDB_SECRET: agent-mesh-secret
+    volumes:
+      - couchdb-beta-data:/opt/couchdb/data
+      - ./infrastructure/couchdb/config/local.ini:/opt/couchdb/etc/local.d/local.ini:ro
+    ports:
+      - "5985:5984"
+    networks:
+      - agent-mesh
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5984/_up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  couchdb-gamma:
+    image: couchdb:3.3
+    container_name: couchdb-gamma
+    hostname: couchdb-gamma
+    environment:
+      COUCHDB_USER: admin
+      COUCHDB_PASSWORD: password
+      COUCHDB_SECRET: agent-mesh-secret
+    volumes:
+      - couchdb-gamma-data:/opt/couchdb/data
+      - ./infrastructure/couchdb/config/local.ini:/opt/couchdb/etc/local.d/local.ini:ro
+    ports:
+      - "5986:5984"
+    networks:
+      - agent-mesh
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5984/_up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # =====================================================
+  # NATS JetStream Cluster (3 nodes)
+  # =====================================================
+  nats-1:
+    image: nats:2.10-alpine
+    container_name: nats-1
+    hostname: nats-1
+    command:
+      - "--name=nats-1"
+      - "--config=/etc/nats/nats.conf"
+      - "--cluster_name=agent-mesh-cluster"
+      - "--cluster=nats://0.0.0.0:6222"
+      - "--routes=nats://nats-2:6222,nats://nats-3:6222"
+    volumes:
+      - nats-1-data:/data
+      - ./infrastructure/nats/config/nats.conf:/etc/nats/nats.conf:ro
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    networks:
+      - agent-mesh
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8222/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nats-2:
+    image: nats:2.10-alpine
+    container_name: nats-2
+    hostname: nats-2
+    command:
+      - "--name=nats-2"
+      - "--config=/etc/nats/nats.conf"
+      - "--cluster_name=agent-mesh-cluster"
+      - "--cluster=nats://0.0.0.0:6222"
+      - "--routes=nats://nats-1:6222,nats://nats-3:6222"
+    volumes:
+      - nats-2-data:/data
+      - ./infrastructure/nats/config/nats.conf:/etc/nats/nats.conf:ro
+    ports:
+      - "4223:4222"
+      - "8223:8222"
+    networks:
+      - agent-mesh
+
+  nats-3:
+    image: nats:2.10-alpine
+    container_name: nats-3
+    hostname: nats-3
+    command:
+      - "--name=nats-3"
+      - "--config=/etc/nats/nats.conf"
+      - "--cluster_name=agent-mesh-cluster"
+      - "--cluster=nats://0.0.0.0:6222"
+      - "--routes=nats://nats-1:6222,nats://nats-2:6222"
+    volumes:
+      - nats-3-data:/data
+      - ./infrastructure/nats/config/nats.conf:/etc/nats/nats.conf:ro
+    ports:
+      - "4224:4222"
+      - "8224:8222"
+    networks:
+      - agent-mesh
+
+  # =====================================================
+  # Observability Stack
+  # =====================================================
+  jaeger:
+    image: jaegertracing/all-in-one:1.53
+    container_name: jaeger
+    hostname: jaeger
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "6831:6831/udp"
+      - "16686:16686"
+      - "14268:14268"
+      - "4317:4317"
+      - "4318:4318"
+    networks:
+      - agent-mesh
+
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: prometheus
+    hostname: prometheus
+    volumes:
+      - ./infrastructure/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/observability/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.enable-lifecycle'
+    ports:
+      - "9090:9090"
+    networks:
+      - agent-mesh
+
+  grafana:
+    image: grafana/grafana:10.2.2
+    container_name: grafana
+    hostname: grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infrastructure/observability/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ./infrastructure/observability/grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./observability/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    networks:
+      - agent-mesh
+    depends_on:
+      - prometheus
+      - jaeger
+
+volumes:
+  couchdb-alpha-data:
+  couchdb-beta-data:
+  couchdb-gamma-data:
+  nats-1-data:
+  nats-2-data:
+  nats-3-data:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  agent-mesh:
+    driver: bridge

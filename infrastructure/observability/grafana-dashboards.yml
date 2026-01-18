@@ -1,0 +1,17 @@
+# Grafana Dashboard Provisioning for Agent Mesh
+# ==============================================
+
+apiVersion: 1
+
+providers:
+  - name: 'Agent Mesh Dashboards'
+    orgId: 1
+    folder: 'Agent Mesh'
+    folderUid: 'agent-mesh'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: true

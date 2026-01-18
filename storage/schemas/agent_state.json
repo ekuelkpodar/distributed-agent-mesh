@@ -1,0 +1,149 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://agent-mesh.local/schemas/agent-state.json",
+  "title": "AgentState",
+  "description": "Schema for agent state documents in CouchDB",
+  "type": "object",
+  "required": ["agent_id", "status", "capabilities", "vector_clock", "last_heartbeat"],
+  "properties": {
+    "_id": {
+      "type": "string",
+      "description": "CouchDB document ID (same as agent_id)"
+    },
+    "_rev": {
+      "type": "string",
+      "description": "CouchDB revision ID"
+    },
+    "agent_id": {
+      "type": "string",
+      "description": "Unique identifier for the agent",
+      "pattern": "^[a-zA-Z0-9-_]+$",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "status": {
+      "type": "string",
+      "description": "Current agent status",
+      "enum": ["idle", "working", "coordinating", "failed", "offline"]
+    },
+    "capabilities": {
+      "type": "array",
+      "description": "List of agent capabilities",
+      "items": {
+        "$ref": "#/definitions/capability"
+      }
+    },
+    "current_task": {
+      "type": ["string", "null"],
+      "description": "ID of the task currently being executed"
+    },
+    "vector_clock": {
+      "$ref": "#/definitions/vectorClock"
+    },
+    "last_heartbeat": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of last heartbeat"
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Additional agent metadata",
+      "additionalProperties": true
+    },
+    "coordination": {
+      "type": "object",
+      "description": "Coordination-related state",
+      "properties": {
+        "peers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of known peer agent IDs"
+        },
+        "pending_messages": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of pending coordination messages"
+        },
+        "last_coordination": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of last coordination activity"
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "description": "Resource usage metrics",
+      "properties": {
+        "cpu_percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "memory_mb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "tasks_completed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tasks_failed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "definitions": {
+    "capability": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Capability name",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "description": "Capability version (semver)",
+          "pattern": "^\\d+\\.\\d+(\\.\\d+)?$"
+        },
+        "parameters": {
+          "type": "object",
+          "description": "Capability-specific parameters",
+          "additionalProperties": true
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 1.0,
+          "description": "Confidence level for this capability"
+        }
+      }
+    },
+    "vectorClock": {
+      "type": "object",
+      "required": ["clock", "agent_id"],
+      "properties": {
+        "clock": {
+          "type": "object",
+          "description": "Map of agent IDs to logical timestamps",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "agent_id": {
+          "type": "string",
+          "description": "Owner agent ID for this clock"
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

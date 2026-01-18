@@ -1,0 +1,104 @@
+version: '3.8'
+
+# CouchDB Multi-Master Cluster for Distributed Agent State
+# =========================================================
+# Three-node cluster with bidirectional continuous replication
+# Provides eventual consistency and partition tolerance
+
+services:
+  couchdb-alpha:
+    image: couchdb:3.3
+    container_name: couchdb-alpha
+    hostname: couchdb-alpha
+    environment:
+      COUCHDB_USER: admin
+      COUCHDB_PASSWORD: password
+      COUCHDB_SECRET: agent-mesh-secret
+      NODENAME: couchdb-alpha
+    volumes:
+      - couchdb-alpha-data:/opt/couchdb/data
+      - ./config/local.ini:/opt/couchdb/etc/local.d/local.ini:ro
+    ports:
+      - "5984:5984"
+      - "4369:4369"
+      - "9100:9100"
+    networks:
+      agent-mesh:
+        aliases:
+          - couchdb-alpha
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5984/_up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  couchdb-beta:
+    image: couchdb:3.3
+    container_name: couchdb-beta
+    hostname: couchdb-beta
+    environment:
+      COUCHDB_USER: admin
+      COUCHDB_PASSWORD: password
+      COUCHDB_SECRET: agent-mesh-secret
+      NODENAME: couchdb-beta
+    volumes:
+      - couchdb-beta-data:/opt/couchdb/data
+      - ./config/local.ini:/opt/couchdb/etc/local.d/local.ini:ro
+    ports:
+      - "5985:5984"
+      - "4370:4369"
+      - "9101:9100"
+    networks:
+      agent-mesh:
+        aliases:
+          - couchdb-beta
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5984/_up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  couchdb-gamma:
+    image: couchdb:3.3
+    container_name: couchdb-gamma
+    hostname: couchdb-gamma
+    environment:
+      COUCHDB_USER: admin
+      COUCHDB_PASSWORD: password
+      COUCHDB_SECRET: agent-mesh-secret
+      NODENAME: couchdb-gamma
+    volumes:
+      - couchdb-gamma-data:/opt/couchdb/data
+      - ./config/local.ini:/opt/couchdb/etc/local.d/local.ini:ro
+    ports:
+      - "5986:5984"
+      - "4371:4369"
+      - "9102:9100"
+    networks:
+      agent-mesh:
+        aliases:
+          - couchdb-gamma
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5984/_up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  couchdb-alpha-data:
+    name: agent-mesh-couchdb-alpha
+  couchdb-beta-data:
+    name: agent-mesh-couchdb-beta
+  couchdb-gamma-data:
+    name: agent-mesh-couchdb-gamma
+
+networks:
+  agent-mesh:
+    external: true
+    name: agent-mesh

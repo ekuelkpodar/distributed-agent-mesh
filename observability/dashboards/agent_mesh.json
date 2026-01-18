@@ -1,0 +1,251 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "gridPos": {"h": 3, "w": 6, "x": 0, "y": 0},
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "count(agent_mesh_agent_status{status='idle'} == 1)",
+          "legendFormat": "Healthy Agents",
+          "refId": "A"
+        }
+      ],
+      "title": "Healthy Agents",
+      "type": "stat"
+    },
+    {
+      "gridPos": {"h": 3, "w": 6, "x": 6, "y": 0},
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(agent_mesh_messages_sent_total[5m]))",
+          "legendFormat": "Messages/sec",
+          "refId": "A"
+        }
+      ],
+      "title": "Message Rate",
+      "type": "stat"
+    },
+    {
+      "gridPos": {"h": 3, "w": 6, "x": 12, "y": 0},
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [
+        {
+          "expr": "sum(agent_mesh_tasks_total{status='completed'})",
+          "legendFormat": "Completed",
+          "refId": "A"
+        }
+      ],
+      "title": "Tasks Completed",
+      "type": "stat"
+    },
+    {
+      "gridPos": {"h": 3, "w": 6, "x": 18, "y": 0},
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [
+        {
+          "expr": "sum(agent_mesh_pbft_consensus_rounds_total{status='success'})",
+          "legendFormat": "Consensus Rounds",
+          "refId": "A"
+        }
+      ],
+      "title": "Consensus Rounds",
+      "type": "stat"
+    },
+    {
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 3},
+      "id": 5,
+      "options": {
+        "legend": {"calcs": [], "displayMode": "list", "placement": "bottom"},
+        "tooltip": {"mode": "single", "sort": "none"}
+      },
+      "targets": [
+        {
+          "expr": "sum by (agent_id) (rate(agent_mesh_messages_sent_total[5m]))",
+          "legendFormat": "{{agent_id}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Message Rate by Agent",
+      "type": "timeseries"
+    },
+    {
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 3},
+      "id": 6,
+      "options": {
+        "legend": {"calcs": [], "displayMode": "list", "placement": "bottom"}
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(agent_mesh_coordination_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p99",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(agent_mesh_coordination_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(agent_mesh_coordination_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p50",
+          "refId": "C"
+        }
+      ],
+      "title": "Coordination Latency",
+      "type": "timeseries"
+    },
+    {
+      "gridPos": {"h": 6, "w": 8, "x": 0, "y": 11},
+      "id": 7,
+      "options": {
+        "legend": {"displayMode": "list", "placement": "right"},
+        "pieType": "pie"
+      },
+      "targets": [
+        {
+          "expr": "sum by (status) (agent_mesh_tasks_total)",
+          "legendFormat": "{{status}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Tasks by Status",
+      "type": "piechart"
+    },
+    {
+      "gridPos": {"h": 6, "w": 8, "x": 8, "y": 11},
+      "id": 8,
+      "options": {
+        "legend": {"displayMode": "list", "placement": "right"},
+        "pieType": "pie"
+      },
+      "targets": [
+        {
+          "expr": "sum by (capability) (agent_mesh_capability_count)",
+          "legendFormat": "{{capability}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Agent Capabilities",
+      "type": "piechart"
+    },
+    {
+      "gridPos": {"h": 6, "w": 8, "x": 16, "y": 11},
+      "id": 9,
+      "options": {
+        "legend": {"displayMode": "list", "placement": "right"}
+      },
+      "targets": [
+        {
+          "expr": "agent_mesh_agent_anomaly_score",
+          "legendFormat": "{{agent_id}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Agent Anomaly Scores",
+      "type": "gauge"
+    },
+    {
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 17},
+      "id": 10,
+      "options": {
+        "legend": {"calcs": [], "displayMode": "list", "placement": "bottom"}
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(agent_mesh_pbft_consensus_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p99 Consensus",
+          "refId": "A"
+        }
+      ],
+      "title": "PBFT Consensus Duration",
+      "type": "timeseries"
+    },
+    {
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 17},
+      "id": 11,
+      "options": {
+        "legend": {"calcs": [], "displayMode": "list", "placement": "bottom"}
+      },
+      "targets": [
+        {
+          "expr": "sum by (agent_id) (agent_mesh_vector_clock_sum)",
+          "legendFormat": "{{agent_id}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Vector Clock Progress",
+      "type": "timeseries"
+    },
+    {
+      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 25},
+      "id": 12,
+      "options": {
+        "showLabels": false,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": false
+      },
+      "targets": [
+        {
+          "expr": "agent_mesh_state_conflicts_total",
+          "legendFormat": "{{agent_id}} - {{resolution_strategy}}",
+          "refId": "A"
+        }
+      ],
+      "title": "State Conflicts",
+      "type": "table"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["agent-mesh", "distributed-systems"],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "Agent Mesh Dashboard",
+  "uid": "agent-mesh-main",
+  "version": 1,
+  "weekStart": ""
+}

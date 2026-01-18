@@ -1,0 +1,76 @@
+# Prometheus Configuration for Agent Mesh
+# =========================================
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    monitor: 'agent-mesh'
+
+# Alerting configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+
+# Rule files
+rule_files:
+  - /etc/prometheus/alert_rules.yml
+
+# Scrape configurations
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+    metrics_path: /metrics
+
+  # NATS cluster monitoring
+  - job_name: 'nats'
+    static_configs:
+      - targets:
+          - 'nats-1:8222'
+          - 'nats-2:8222'
+          - 'nats-3:8222'
+    metrics_path: /metrics
+
+  # CouchDB cluster monitoring
+  - job_name: 'couchdb'
+    static_configs:
+      - targets:
+          - 'couchdb-alpha:5984'
+          - 'couchdb-beta:5984'
+          - 'couchdb-gamma:5984'
+    metrics_path: /_node/_local/_prometheus
+
+  # Agent metrics (dynamic discovery via file-based SD)
+  - job_name: 'agents'
+    file_sd_configs:
+      - files:
+          - /etc/prometheus/agents.yml
+        refresh_interval: 30s
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [agent_id]
+        target_label: agent
+
+  # Static agent metrics endpoint (for development)
+  - job_name: 'agent-mesh-dev'
+    static_configs:
+      - targets:
+          - 'host.docker.internal:8000'
+        labels:
+          env: 'development'
+
+  # Jaeger metrics
+  - job_name: 'jaeger'
+    static_configs:
+      - targets: ['jaeger:14269']
+    metrics_path: /metrics
+
+  # Anomaly detector metrics
+  - job_name: 'anomaly-detector'
+    static_configs:
+      - targets: ['anomaly-detector:8080']
+    metrics_path: /metrics

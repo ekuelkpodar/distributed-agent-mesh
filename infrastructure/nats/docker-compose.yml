@@ -1,0 +1,107 @@
+version: '3.8'
+
+# NATS JetStream Cluster for Agent Event Streaming
+# =================================================
+# Three-node RAFT consensus cluster for message durability
+# Provides exactly-once delivery and message replay
+
+services:
+  nats-1:
+    image: nats:2.10-alpine
+    container_name: nats-1
+    hostname: nats-1
+    command:
+      - "--name=nats-1"
+      - "--config=/etc/nats/nats.conf"
+      - "--cluster_name=agent-mesh-cluster"
+      - "--cluster=nats://0.0.0.0:6222"
+      - "--routes=nats://nats-2:6222,nats://nats-3:6222"
+    volumes:
+      - nats-1-data:/data
+      - ./config/nats.conf:/etc/nats/nats.conf:ro
+    ports:
+      - "4222:4222"   # Client connections
+      - "8222:8222"   # HTTP monitoring
+      - "6222:6222"   # Cluster routing
+    networks:
+      agent-mesh:
+        aliases:
+          - nats-1
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8222/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  nats-2:
+    image: nats:2.10-alpine
+    container_name: nats-2
+    hostname: nats-2
+    command:
+      - "--name=nats-2"
+      - "--config=/etc/nats/nats.conf"
+      - "--cluster_name=agent-mesh-cluster"
+      - "--cluster=nats://0.0.0.0:6222"
+      - "--routes=nats://nats-1:6222,nats://nats-3:6222"
+    volumes:
+      - nats-2-data:/data
+      - ./config/nats.conf:/etc/nats/nats.conf:ro
+    ports:
+      - "4223:4222"
+      - "8223:8222"
+      - "6223:6222"
+    networks:
+      agent-mesh:
+        aliases:
+          - nats-2
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8222/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  nats-3:
+    image: nats:2.10-alpine
+    container_name: nats-3
+    hostname: nats-3
+    command:
+      - "--name=nats-3"
+      - "--config=/etc/nats/nats.conf"
+      - "--cluster_name=agent-mesh-cluster"
+      - "--cluster=nats://0.0.0.0:6222"
+      - "--routes=nats://nats-1:6222,nats://nats-2:6222"
+    volumes:
+      - nats-3-data:/data
+      - ./config/nats.conf:/etc/nats/nats.conf:ro
+    ports:
+      - "4224:4222"
+      - "8224:8222"
+      - "6224:6222"
+    networks:
+      agent-mesh:
+        aliases:
+          - nats-3
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8222/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  nats-1-data:
+    name: agent-mesh-nats-1
+  nats-2-data:
+    name: agent-mesh-nats-2
+  nats-3-data:
+    name: agent-mesh-nats-3
+
+networks:
+  agent-mesh:
+    external: true
+    name: agent-mesh
